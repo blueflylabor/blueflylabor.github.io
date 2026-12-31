@@ -12,8 +12,9 @@ function loadEngine(voiceId) {
       ort.env.wasm.wasmPaths = new URL('vendor/ort/', base).href;
       ort.env.wasm.numThreads = 1;
       const remote = { 'thorsten-high': 'thorsten/high/de_DE-thorsten-high.onnx', 'kerstin-low': 'kerstin/low/de_DE-kerstin-low.onnx' };
-      const voice = remote[voiceId] ? new URL('https://huggingface.co/rhasspy/piper-voices/resolve/main/de/de_DE/' + remote[voiceId]) : new URL('voice/de_DE-thorsten-medium.onnx', base);
-      const responses = await Promise.all([fetch(voice), fetch(voice.href + '.json')]);
+      const voice = remote[voiceId] ? new URL('voice/' + remote[voiceId].split('/').pop(), base) : new URL('voice/de_DE-thorsten-medium.onnx', base);
+      const modelResponse = voiceId === 'thorsten-high' ? Promise.all([0,1,2].map(async index => { const response = await fetch(voice.href + '.part' + index); if (!response.ok) throw new Error('音色分块加载失败'); return response.arrayBuffer(); })).then(parts => new Response(new Blob(parts))) : fetch(voice);
+      const responses = await Promise.all([modelResponse, fetch(voice.href + '.json')]);
       if (responses.some(r => !r.ok)) throw new Error('德语模型加载失败');
       const [model, config] = await Promise.all([responses[0].arrayBuffer(), responses[1].json()]);
       const session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'] });

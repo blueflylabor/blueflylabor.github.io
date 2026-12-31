@@ -49,6 +49,7 @@ function flash(message = '今日已练习 ' + seen.size + ' 项') {
   $('#progress').style.width = Math.min(100, seen.size * 10) + '%';
   $('#read-count').setAttribute('aria-label', message);
 }
+let readingBatch = 0;
 function stopPlayback() {
   playGeneration++;
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -133,7 +134,7 @@ async function speak(text, row) {
       activeRow = null;
       $('#status').textContent = '系统音色播放失败，请切回 Piper 或换一个音色。';
     };
-    window.speechSynthesis.speak(utterance);
+    await new Promise(resolve => { const end = utterance.onend; const error = utterance.onerror; utterance.onend = () => { end(); resolve(); }; utterance.onerror = () => { error(); resolve(); }; playDone = resolve; window.speechSynthesis.speak(utterance); });
     return;
   }
   try {
@@ -201,6 +202,7 @@ function markRead(text) {
   flash();
 }
 function speakTracked(text, row) {
+  readingBatch++;
   markRead(text);
   speak(text, row);
 }
@@ -1104,7 +1106,7 @@ async function configureOffline() {
   }
   const registration = await navigator.serviceWorker.register('./sw.js');
   const ready = await navigator.serviceWorker.ready;
-  function send(type) {
+  function send(type, voice) {
     return new Promise((resolve, reject) => {
       const channel = new MessageChannel();
       channel.port1.onmessage = ({ data }) => {
@@ -1116,7 +1118,7 @@ async function configureOffline() {
           else resolve(data.state);
         }
       };
-      (registration.active || ready.active).postMessage({ type }, [channel.port2]);
+      (registration.active || ready.active).postMessage({ type, voice }, [channel.port2]);
     });
   }
   const update = state => setOfflineState(state === 'ready' ? '已下载，可断网学习。' : '尚未下载离线包。');
@@ -1131,6 +1133,14 @@ async function configureOffline() {
       setOfflineState('下载未完成，请检查网络和存储空间。');
       progress.textContent += ' ' + error.message;
     } finally { $('#download').disabled = $('#download-dialog').disabled = $('#clear-cache').disabled = false; }
+  }
+  for (const [id, voice] of [['download-voice', null], ['download-voices', 'all']]) {
+    $(id).addEventListener('click', async () => {
+      const chosen = voice || $('#voice-select').value;
+      if (chosen.startsWith('system:')) { setOfflineState('系统音色由设备管理，无需下载。'); return; }
+      $(id).disabled = true;
+      try { await send('voices', chosen); setOfflineState('音色下载完成，可离线使用。'); } catch (error) { setOfflineState(error.message); } finally { $(id).disabled = false; }
+    });
   }
   $('#download').addEventListener('click', download);
   $('#download-dialog').addEventListener('click', download);
@@ -1174,3 +1184,17 @@ fetch('./lessons.json').then(response => {
   $('#chapter-description').textContent = '重新加载页面试试。';
 });
 configureOffline().catch(() => setOfflineState('离线功能初始化失败，请重新加载页面。'));
+
+$('#read-all').addEventListener('click', async () => {
+  const batch = ++readingBatch;
+  const lesson = course.find(item => item.id === activeLesson);
+  if (!lesson) return;
+  const query = $('#search').value.trim().toLocaleLowerCase('de');
+  const rows = lesson.items.filter(([de, zh]) => !query || (de + ' ' + zh).toLocaleLowerCase('de').includes(query));
+  for (const [text] of rows) {
+    if (batch !== readingBatch) break;
+    await speakTrackedAsync(text);
+  }
+});
+async function speakTrackedAsync(text) { markRead(text); await speak(text); }
+$('#stop-all').addEventListener('click', () => { readingBatch++; stopPlayback(); });

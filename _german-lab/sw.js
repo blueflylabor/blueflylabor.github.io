@@ -1,6 +1,6 @@
 const CACHE = 'german-lab-offline-v1';
 const FILES = [
-  './', './index.html', './style.css', './app.js', './lessons.json',
+  './', './index.html', './style.css', './app.js', './i18n.js', './lessons.json',
   './materials/annotated/01-08-打招呼与自我介绍.md',
   './materials/annotated/09-11-动词变位.md',
   './materials/annotated/09-11-语序与提问.md',
@@ -49,6 +49,16 @@ self.addEventListener('message', event => {
         port.postMessage({ state: await cache.match(marker) ? 'ready' : 'empty' });
         return;
       }
+      const voices = { piper: './assets/piper/voice/de_DE-thorsten-medium.onnx', 'kerstin-low': './assets/piper/voice/de_DE-kerstin-low.onnx', 'thorsten-high': './assets/piper/voice/de_DE-thorsten-high.onnx' };
+      if (event.data.type === 'voices') {
+        const selected = event.data.voice === 'all' ? Object.values(voices) : [voices[event.data.voice]];
+        if (selected.some(value => !value)) throw new Error('请选择 Piper 音色');
+        for (const path of selected) for (const suffix of (path.includes('thorsten-high') ? ['.part0', '.part1', '.part2', '.json'] : ['', '.json'])) {
+          const url = new URL(path + suffix, self.registration.scope).href;
+          const response = await fetch(url); if (!response.ok) throw new Error('音色下载失败'); await cache.put(url, response);
+        }
+        port.postMessage({ state: 'ready' }); return;
+      }
       if (event.data.type !== 'download') throw new Error('未知操作');
       for (let i = 0; i < FILES.length; i++) {
         const url = new URL(FILES[i], self.registration.scope).href;
@@ -74,7 +84,7 @@ self.addEventListener('fetch', event => {
     if (modelPath(url) && cached) return cached;
     try {
       const response = await fetch(request);
-      if (response.ok && cached) await cache.put(request, response.clone());
+      if (response.ok && (cached || modelPath(url))) await cache.put(request, response.clone());
       return response;
     } catch {
       return cached || Response.error();

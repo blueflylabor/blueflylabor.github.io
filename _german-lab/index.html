@@ -8,6 +8,7 @@
   <script>try { document.documentElement.dataset.theme = localStorage.getItem('german-lab-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { document.documentElement.dataset.theme = 'light'; }</script>
   <link rel="stylesheet" href="./style.css">
   <script src="./app.js" defer></script>
+  <script src="./i18n.js" defer></script>
 </head>
 <body>
   <header class="topbar">
@@ -17,6 +18,7 @@
     </a>
     <div class="top-actions">
       <span class="local-pill"><span></span>语音在本机运行</span>
+      <button class="icon-button" id="language-toggle" type="button" title="中文 / English">EN</button>
       <button class="icon-button" id="theme-toggle" type="button" aria-label="切换到暗色模式" title="切换主题">☾</button>
       <button class="icon-button" id="open-settings" type="button" aria-label="打开设置" title="学习设置">⚙</button>
     </div>
@@ -66,7 +68,7 @@
           </div>
 
           <div class="reader-toolbar">
-            <span class="reading-hint">点单词听词音 · 点句子听整句</span>
+            <button type="button" id="read-all" class="text-action">▶ 朗读全部</button><button type="button" id="stop-all" class="text-action">■ 停止</button><span class="reading-hint">点单词听词音 · 点句子听整句</span>
             <button type="button" class="text-action" id="toggle-translation" aria-pressed="true">中译已显示 <span>⌄</span></button>
             <span class="text-action-help">也可拖选文字后直接朗读</span>
           </div>
@@ -169,6 +171,7 @@
       <label class="speed-label" for="speed">朗读速度 <output id="speed-value">1.0×</output></label>
       <input id="speed" type="range" min="0.6" max="1.4" step="0.1" value="1">
       <div class="download-detail"><div class="download-symbol">↓</div><div><strong>离线语音资源</strong><p>首次下载约 92 MB。下载后，练习材料和语音可断网使用。</p></div></div>
+      <button class="download-button" id="download-voice" type="button">下载当前音色</button><button class="download-button" id="download-voices" type="button">下载全部音色</button>
       <button class="download-button full-button" id="download-dialog" type="button">下载离线包</button>
       <p class="dialog-status" id="download-progress"></p>
       <a class="legal-link" href="./assets/piper/README.md" target="_blank" rel="noopener">语音模型来源与许可</a>
