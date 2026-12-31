@@ -16,3 +16,6 @@ ielts
 _hidden
 
 
+
+# Local Jekyll preview
+.jekyll-local/

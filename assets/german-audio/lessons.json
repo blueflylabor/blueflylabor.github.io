@@ -1,0 +1,14 @@
+[
+  {"text":"Guten Morgen! Wie geht es Ihnen?","zh":"早上好！您好吗？","style":"cheerful"},
+  {"text":"Mir geht es gut, danke. Und Ihnen?","zh":"我很好，谢谢。您呢？"},
+  {"text":"Ich hätte gern einen Kaffee, bitte.","zh":"我想要一杯咖啡，谢谢。"},
+  {"text":"Möchten Sie auch ein Stück Kuchen?","zh":"您还想要一块蛋糕吗？"},
+  {"text":"Entschuldigung, wo ist der Bahnhof?","zh":"请问，火车站在哪里？"},
+  {"text":"Gehen Sie geradeaus und dann nach links.","zh":"一直往前走，然后向左转。"},
+  {"text":"Wann fährt der nächste Zug nach Berlin?","zh":"下一班去柏林的火车什么时候出发？"},
+  {"text":"Der Zug fährt um neun Uhr ab.","zh":"火车九点出发。"},
+  {"text":"Freut mich, Sie kennenzulernen!","zh":"很高兴认识您！","style":"cheerful"},
+  {"text":"Das tut mir leid. Ich habe heute keine Zeit.","zh":"很抱歉，我今天没时间。"},
+  {"text":"Könnten Sie das bitte noch einmal sagen?","zh":"您能再说一遍吗？"},
+  {"text":"Vielen Dank für Ihre Hilfe!","zh":"非常感谢您的帮助！","style":"cheerful"}
+]

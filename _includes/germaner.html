@@ -357,6 +357,11 @@
     font-size: 11px;
     margin-left: 8px;
   }
+  .speech-options { padding: 14px; display: grid; gap: 10px; }
+  .speech-options label, #speech-config:not([hidden]) { display: grid; gap: 6px; }
+  .speech-options input, .speech-options select { padding: 8px; border: 1px solid #ccc; border-radius: 6px; max-width: 100%; }
+  .offline-settings { padding: 12px; background: #f1f5f9; border-radius: 8px; display: grid; gap: 8px; }
+  .speech-options p { font-size: 13px; color: #555; }
 </style>
 <base target="_blank">
 </head>
@@ -397,10 +402,12 @@
     <div class="file-info" id="file-info"></div>
 
     <div class="btn-group">
+      <button type="button" class="btn btn-green" id="load-audio-lesson">德语情景练习</button>
       <button class="btn btn-blue" onclick="loadPreset('week1')">📚 第一周词汇</button>
       <button class="btn btn-green" onclick="loadPreset('week1-sentences')">🗣️ 第一周句型</button>
       <button class="btn btn-orange" onclick="loadPreset('demo')">✨ 示例对话</button>
       <button class="btn btn-purple" onclick="loadPreset('a1-story')">📖 A1小故事</button>
+      <button type="button" class="btn btn-purple" onclick="document.getElementById('speech-settings').open = true; document.getElementById('speech-settings').scrollIntoView({block: 'nearest'})">离线语音设置</button>
       <button class="btn btn-red" onclick="clearText()">🗑️ 清空</button>
     </div>
 
@@ -425,6 +432,34 @@
     </div>
   </div>
 
+  <details class="speech-settings" id="speech-settings">
+    <summary>朗读声音设置</summary>
+    <div class="speech-options">
+      <label>语音引擎
+        <select id="speech-engine">
+          <option value="browser">浏览器德语语音（免费，优先使用教材录音）</option>
+          <option value="piper">Piper 本地德语语音</option>
+          <option value="eleven">ElevenLabs 自然语音</option>
+        </select>
+      </label>
+      <div id="speech-config" hidden>
+        <label>代理地址 <input id="speech-endpoint" type="url" placeholder="https://你的服务.workers.dev"></label>
+        <label>访问令牌 <input id="speech-token" type="password" autocomplete="off"></label>
+        <p>需先部署语音代理。令牌仅在本次页面使用；启用后朗读文本会发送至 ElevenLabs，可能产生费用。</p>
+      </div>
+      <div class="offline-settings">
+        <strong>离线学习包</strong>
+        <p>下载德语模型和页面资源后，可在本设备断网朗读。首次约 92 MB。</p>
+        <div class="btn-group">
+          <button type="button" class="btn btn-blue" id="offline-download">下载或更新离线包</button>
+          <button type="button" class="btn btn-red" id="offline-clear">清除离线包</button>
+        </div>
+        <p id="offline-status" role="status">正在检查离线状态…</p>
+      </div>
+      <button type="button" class="btn btn-green" id="speech-stop">停止播放</button>
+    </div>
+  </details>
+
   <div id="output-area">
     <p class="empty-state">👆 上传文件、粘贴文本，或点击上方按钮加载预设内容</p>
   </div>
@@ -436,12 +471,13 @@
     <div class="help-content">
       <p><strong>操作方式：</strong></p>
       <ul>
-        <li><strong>单击单词</strong> → 朗读发音 + 显示 MyMemory 中文翻译（已缓存的直接显示）</li>
+        <li><strong>单击单词</strong> → 朗读发音并查询中文。内置词库和缓存优先，其他查询会连接 MyMemory。</li>
         <li><strong>右键单词</strong> → 菜单：翻译该词 / 朗读 / 加入生词本</li>
         <li><strong>悬停单词</strong> → 显示提示（如果已缓存则显示翻译）</li>
         <li><strong>「译」按钮</strong> → 翻译整句</li>
         <li><strong>「翻译全文」</strong> → 逐句翻译整个文档</li>
       </ul>
+      <p><strong>离线学习</strong>　展开「朗读声音设置」下载离线包。下载完成后，本页和 Piper 语音可在本设备断网使用。内置情景句子和部分词汇提供离线中文解释。</p>
       <p><strong>关于 MyMemory API：</strong></p>
       <ul>
         <li>免费翻译 API，无需注册，浏览器直接调用</li>
@@ -591,8 +627,7 @@ function findGermanVoice() {
   const voices = window.speechSynthesis.getVoices();
   germanVoice = voices.find(v => v.lang === 'de-DE') || 
                voices.find(v => v.lang && v.lang.startsWith('de')) ||
-               voices.find(v => v.name && v.name.toLowerCase().includes('german')) ||
-               voices[0];
+               voices.find(v => v.name && v.name.toLowerCase().includes('german'));
 }
 
 if (window.speechSynthesis) {
@@ -600,7 +635,7 @@ if (window.speechSynthesis) {
   findGermanVoice();
 }
 
-function speak(text, rate) {
+function browserSpeak(text, rate) {
   if (!window.speechSynthesis) {
     showStatus('❌ 你的浏览器不支持语音合成', 'error');
     return;
@@ -616,9 +651,12 @@ function speak(text, rate) {
 
 // ===================== MyMemory 翻译 =====================
 async function translateWithMyMemory(text) {
+  const local = window.lookupGermanOffline?.(text);
+  if (local) return { text: local, source: '本地词库' };
   // 检查缓存
   const cached = getCached(text);
   if (cached) return { text: cached, source: 'MyMemory (缓存)' };
+  if (!navigator.onLine) throw new Error('离线词库暂无此内容，联网后可查询');
 
   // MyMemory 限 500 字节/请求，超长需分段
   const MAX_BYTES = 450;
@@ -663,6 +701,7 @@ async function translateWithMyMemory(text) {
 async function translateChunk(text) {
   const cached = getCached(text);
   if (cached) return { text: cached, source: 'MyMemory (缓存)' };
+  if (!navigator.onLine) throw new Error('离线词库暂无此内容，联网后可查询');
 
   const params = new URLSearchParams({
     q: text,
@@ -993,16 +1032,16 @@ function renderText() {
         const cleanWord = token.replace(/[.,!?;:"\'\-]$/, '');
         const cached = getCached(cleanWord);
         const extraClass = cached ? 'has-translation' : '';
-        const meaningAttr = cached ? ' data-meaning="' + cached.replace(/"/g, '&quot;') + '"' : '';
+        const meaningAttr = cached ? ' data-meaning="' + escapeHtml(cached).replace(/"/g, '&quot;') + '"' : '';
 
-        html += '<span class="word ' + extraClass + '"' + meaningAttr + ' data-word="' + token.replace(/"/g, '&quot;') + '" onclick="speakWord(this);lookupAndShowWord(this);" onmouseenter="showTooltip(this)" onmouseleave="hideTooltip()" oncontextmenu="showWordMenu(this, event)">' + token + '</span>';
+        html += '<span class="word ' + extraClass + '"' + meaningAttr + ' data-word="' + escapeHtml(token).replace(/"/g, '&quot;') + '" onclick="speakWord(this);lookupAndShowWord(this);" onmouseenter="showTooltip(this)" onmouseleave="hideTooltip()" oncontextmenu="showWordMenu(this, event)">' + escapeHtml(token) + '</span>';
       } else {
-        html += '<span class="punct">' + token + '</span>';
+        html += '<span class="punct">' + escapeHtml(token) + '</span>';
       }
     });
 
     if (chinesePart && showTrans) {
-      html += '<div class="translation">💬 ' + chinesePart + '</div>';
+      html += '<div class="translation">💬 ' + escapeHtml(chinesePart) + '</div>';
     }
 
     html += '<div class="api-translation">';
@@ -1010,7 +1049,8 @@ function renderText() {
     html += '<div class="trans-text"></div>';
     html += '</div>';
 
-    html += '<button class="translate-btn-inline" onclick="translateLine(this.parentElement)" title="翻译整句">译</button>';
+    html += '<button type="button" class="translate-btn-inline" onclick="speakLine(this.parentElement)" title="朗读整句">🔊 整句</button>';
+    html += '<button type="button" class="translate-btn-inline" onclick="translateLine(this.parentElement)" title="翻译整句">译</button>';
 
     html += '</div>';
   });
@@ -1065,5 +1105,7 @@ window.addEventListener('load', function() {
 });
 </script>
 
+<script src="{{ '/assets/js/german-speech.js' | relative_url }}"></script>
+<script src="{{ '/assets/js/german-offline.js' | relative_url }}"></script>
 </body>
 </html>

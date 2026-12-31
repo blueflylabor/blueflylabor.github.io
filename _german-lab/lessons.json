@@ -1,0 +1,139 @@
+{
+  "lessons": [
+    {
+      "id": "intro",
+      "title": "打招呼与自我介绍",
+      "source": "Lesson 1–8",
+      "items": [
+        ["Guten Morgen!", "早上好！"],
+        ["Guten Tag!", "你好！"],
+        ["Guten Abend!", "晚上好！"],
+        ["Wie heißt du?", "你叫什么名字？"],
+        ["Wie heißen Sie?", "您叫什么名字？"],
+        ["Ich heiße Yancey.", "我叫 Yancey。"],
+        ["Woher kommst du?", "你来自哪里？"],
+        ["Ich komme aus China.", "我来自中国。"],
+        ["Wo wohnst du?", "你住在哪里？"],
+        ["Ich wohne in Würzburg.", "我住在维尔茨堡。"],
+        ["Ich bin Student.", "我是一名学生。"],
+        ["Ich studiere Künstliche Intelligenz.", "我学习人工智能。"],
+        ["Ich spreche Englisch und Chinesisch.", "我会说英语和中文。"],
+        ["Ich lerne gerade Deutsch.", "我现在正在学德语。"],
+        ["Tschüss! Bis morgen!", "再见！明天见！"]
+      ]
+    },
+    {
+      "id": "verbs",
+      "title": "动词变位",
+      "source": "Lesson 9–11",
+      "items": [
+        ["Ich lerne Deutsch.", "我学德语。"],
+        ["Du lernst Deutsch.", "你学德语。"],
+        ["Er lernt Deutsch.", "他学德语。"],
+        ["Sie wohnt in Berlin.", "她住在柏林。"],
+        ["Wir wohnen in Würzburg.", "我们住在维尔茨堡。"],
+        ["Ihr studiert KI.", "你们学习人工智能。"],
+        ["Sie kommen aus Deutschland.", "他们来自德国。"],
+        ["Ich spreche Englisch.", "我说英语。"],
+        ["Du sprichst Deutsch.", "你说德语。"],
+        ["Er spricht Deutsch.", "他说德语。"],
+        ["Wir sprechen Chinesisch.", "我们说中文。"],
+        ["Ich lese gerne.", "我喜欢阅读。"],
+        ["Sie liest gerne.", "她喜欢阅读。"],
+        ["Wir fahren mit dem Bus zur Uni.", "我们坐公交车去大学。"],
+        ["Er fährt mit dem Bus zur Uni.", "他坐公交车去大学。"]
+      ]
+    },
+    {
+      "id": "word-order",
+      "title": "语序与提问",
+      "source": "Lesson 9–11",
+      "items": [
+        ["Ich lerne heute Deutsch.", "我今天学德语。"],
+        ["Heute lerne ich Deutsch.", "今天我学德语。"],
+        ["Morgen lernen wir Englisch.", "明天我们学英语。"],
+        ["Er wohnt jetzt in Berlin.", "他现在住在柏林。"],
+        ["Lernt ihr Deutsch?", "你们学德语吗？"],
+        ["Wohnt sie in Deutschland?", "她住在德国吗？"],
+        ["Was lernst du heute?", "你今天学什么？"],
+        ["Woher kommen sie?", "他们从哪里来？"],
+        ["Wo wohnt ihr?", "你们住在哪里？"],
+        ["Sprichst du Deutsch?", "你会说德语吗？"],
+        ["Was isst du zum Frühstück?", "你早餐吃什么？"],
+        ["Was macht ihr?", "你们在做什么？"],
+        ["Hast du Hunger?", "你饿了吗？"],
+        ["Habt ihr heute Unterricht?", "你们今天有课吗？"]
+      ]
+    },
+    {
+      "id": "sein-haben",
+      "title": "sein 与 haben",
+      "source": "Lesson 12–15",
+      "items": [
+        ["Ich bin müde.", "我累了。"],
+        ["Du bist heute müde.", "你今天累了。"],
+        ["Er kommt aus Deutschland und ist Student.", "他来自德国，是一名学生。"],
+        ["Sie ist heute glücklich.", "她今天很开心。"],
+        ["Wir sind zu Hause.", "我们在家。"],
+        ["Seid ihr Studenten?", "你们是学生吗？"],
+        ["Ich habe heute Zeit.", "我今天有时间。"],
+        ["Hast du Hunger?", "你饿了吗？"],
+        ["Er hat Durst.", "他渴了。"],
+        ["Sie hat heute Unterricht.", "她今天有课。"],
+        ["Wir haben morgen Zeit.", "我们明天有时间。"],
+        ["Ich habe keinen Unterricht.", "我没有课。"],
+        ["Wir sind heute beschäftigt.", "我们今天很忙。"],
+        ["Natürlich nicht! Morgen ist Sonntag.", "当然不！明天是星期日。"]
+      ]
+    },
+    {
+      "id": "daily-life",
+      "title": "年龄与日常对话",
+      "source": "Lesson 16–18",
+      "items": [
+        ["Ich bin fünfundzwanzig Jahre alt.", "我二十五岁。"],
+        ["Er ist dreiundzwanzig Jahre alt.", "他二十三岁。"],
+        ["Wie alt bist du?", "你多大了？"],
+        ["Heute ist es sehr kalt.", "今天很冷。"],
+        ["Das ist Lukas.", "这是 Lukas。"],
+        ["Er wohnt in Würzburg.", "他住在维尔茨堡。"],
+        ["Er studiert Künstliche Intelligenz.", "他学习人工智能。"],
+        ["Er spricht Deutsch und Englisch.", "他说德语和英语。"],
+        ["Hallo, Lukas!", "你好，Lukas！"],
+        ["Das ist meine neue Freundin Pin.", "这是我的新朋友 Pin。"],
+        ["Studierst du auch Künstliche Intelligenz?", "你也学习人工智能吗？"],
+        ["Ja, natürlich!", "是的，当然！"],
+        ["Heute lernen wir KI und ML.", "今天我们学习人工智能和机器学习。"],
+        ["Morgen lernen wir Robotik.", "明天我们学习机器人学。"],
+        ["Super!", "太好了！"]
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "prompt": "我来自中国。",
+      "answer": "Ich komme aus China.",
+      "options": ["Ich komme aus China.", "Ich kommt aus China.", "Ich kommen aus China."]
+    },
+    {
+      "prompt": "你今天学什么？",
+      "answer": "Was lernst du heute?",
+      "options": ["Was lernst du heute?", "Was du lernst heute?", "Was lerne du heute?"]
+    },
+    {
+      "prompt": "他渴了。",
+      "answer": "Er hat Durst.",
+      "options": ["Er hat Durst.", "Er ist Durst.", "Er haben Durst."]
+    },
+    {
+      "prompt": "我们明天学机器人学。",
+      "answer": "Morgen lernen wir Robotik.",
+      "options": ["Morgen lernen wir Robotik.", "Morgen wir lernen Robotik.", "Morgen lernt wir Robotik."]
+    },
+    {
+      "prompt": "她喜欢阅读。",
+      "answer": "Sie liest gerne.",
+      "options": ["Sie liest gerne.", "Sie lesen gerne.", "Sie lest gerne."]
+    }
+  ]
+}

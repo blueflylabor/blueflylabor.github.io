@@ -1,0 +1,10 @@
+# Local preview with the system Jekyll installation.
+markdown: kramdown
+kramdown:
+  input: GFM
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - node_modules
+  - _services

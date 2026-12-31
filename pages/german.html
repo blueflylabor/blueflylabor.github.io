@@ -4,12 +4,8 @@ title: 德語
 permalink: /german/
 ---
 <article class="container-page">
-  <div class="category-title">
-    <h1>{{ page.title }}</h1>
-    学德语 · 点击任意单词即可发音
-  </div>
-  
-  <!-- 直接嵌入 germaner.html 的内容 -->
-  {% include germaner.html %}
-  
+  <h1>德语练习室</h1>
+  <p>点读笔记、对照句子结构，导入对话并分角色跟读。</p>
+  <p><a href="{{ '/_german-lab/' | relative_url }}">打开完整练习室 ↗</a></p>
+  <iframe src="{{ '/_german-lab/' | relative_url }}" title="德语练习室" style="width:100%;height:85vh;min-height:640px;border:0;border-radius:12px" loading="lazy"></iframe>
 </article>

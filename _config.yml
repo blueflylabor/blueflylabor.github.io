@@ -97,3 +97,6 @@ gitalk:
 # 强制指定 .enc 后缀为二进制流格式，防止被作为文本传输
 mime_types:
   .enc: application/octet-stream
+# Publish the standalone German learning application.
+include:
+  - _german-lab

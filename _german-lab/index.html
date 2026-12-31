@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183c42">
+  <title>德语语音练习室</title>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('german-lab-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch { document.documentElement.dataset.theme = 'light'; }</script>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="德语语音练习室首页">
+      <span class="brand-mark">de</span>
+      <span>德语 <span class="brand-light">练习室</span></span>
+    </a>
+    <div class="top-actions">
+      <span class="local-pill"><span></span>语音在本机运行</span>
+      <button class="icon-button" id="theme-toggle" type="button" aria-label="切换到暗色模式" title="切换主题">☾</button>
+      <button class="icon-button" id="open-settings" type="button" aria-label="打开设置" title="学习设置">⚙</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">DEUTSCH · HÖREN · SPRECHEN</p>
+        <h1>读一句，听一句。</h1>
+        <p class="welcome-copy">把课上练过的德语，变成可以点读和跟读的材料。</p>
+      </div>
+      <div class="welcome-meta"><span>个人学习档案</span><strong>Würzburg <span>·</span> A1</strong></div>
+    </section>
+
+    <nav class="tabs" aria-label="学习功能" role="tablist">
+      <button class="tab active" id="tab-library" role="tab" aria-selected="true" aria-controls="library-view" tabindex="0" type="button" data-view="library">📖 学习材料</button>
+      <button class="tab" id="tab-practice" role="tab" aria-selected="false" aria-controls="practice-view" tabindex="-1" type="button" data-view="practice">✦ 句型练习</button>
+      <button class="tab" id="tab-map" role="tab" aria-selected="false" aria-controls="map-view" tabindex="-1" type="button" data-view="map">🧠 句子结构</button>
+      <button class="tab" id="tab-recall" role="tab" aria-selected="false" aria-controls="recall-view" tabindex="-1" type="button" data-view="recall">↻ 回忆练习</button>
+      <button class="tab" id="tab-import" role="tab" aria-selected="false" aria-controls="import-view" tabindex="-1" type="button" data-view="import">＋ 导入资料</button>
+      <button class="tab" id="tab-dialogue" role="tab" aria-selected="false" aria-controls="dialogue-view" tabindex="-1" type="button" data-view="dialogue">🎭 对话跟读</button>
+      <span class="tabs-spacer"></span>
+      <button class="offline-shortcut" id="open-settings-small" type="button"><span class="download-icon">↓</span> 离线语音</button>
+    </nav>
+
+    <section id="library-view" role="tabpanel" aria-labelledby="tab-library" tabindex="0">
+      <div class="library-layout">
+        <aside class="lesson-sidebar">
+          <div class="sidebar-title"><span>课程目录</span><span class="lesson-count" id="lesson-count"></span></div>
+          <div id="lesson-list" class="lesson-list"></div>
+          <div class="sidebar-note"><span class="note-icon">i</span><span>句子来自你正在学习的章节，已采用资料中的订正版本。</span></div>
+        </aside>
+
+        <section class="reader">
+          <div class="reader-head">
+            <div class="reader-heading">
+              <div class="crumb"><span>学习材料</span><span>›</span><span id="chapter-source"></span></div>
+              <h2 id="chapter-title"></h2>
+              <p id="chapter-description"></p>
+            </div>
+            <label class="search-box">
+              <span aria-hidden="true">⌕</span>
+              <input id="search" type="search" placeholder="查找句子…" aria-label="查找句子">
+              <kbd>⌘ K</kbd>
+            </label>
+          </div>
+
+          <div class="reader-toolbar">
+            <span class="reading-hint">点单词听词音 · 点句子听整句</span>
+            <button type="button" class="text-action" id="toggle-translation" aria-pressed="true">中译已显示 <span>⌄</span></button>
+            <span class="text-action-help">也可拖选文字后直接朗读</span>
+          </div>
+
+          <div class="selection-bar" id="selection-bar" hidden>
+            <span><strong id="selection-text"></strong></span>
+            <button type="button" id="read-selection">🔊 朗读选中文本</button>
+            <button type="button" id="copy-selection" title="复制选中文本">复制</button>
+          </div>
+          <div id="sentence-list" class="sentence-list"></div>
+          <div class="reader-foot"><span id="result-count"></span><span id="status" role="status" aria-live="polite">点读即可开始</span><span>声音在本机生成或播放</span></div>
+        </section>
+
+        <aside class="practice-rail">
+          <section class="rail-card today-card">
+            <div class="rail-head"><span>今日学习</span><span class="spark">✳</span></div>
+            <div class="progress-number"><strong id="read-count">0</strong><span> / 10 项</span></div>
+            <div class="progress-track"><span id="progress"></span></div>
+            <p>点读词语或句子，记录今天的练习进度。</p>
+          </section>
+          <section class="rail-card saved-card">
+            <div class="rail-head"><span>收藏句子</span><button id="clear-saved" type="button">清空</button></div>
+            <div id="saved-list" class="saved-list"></div>
+          </section>
+          <section class="rail-card offline-card">
+            <div class="rail-head"><span>设备语音</span><span class="local-pill small-pill"><span></span>本地</span></div>
+            <p id="offline-state">正在查看离线状态…</p>
+            <button class="download-button" id="download" type="button">↓　准备离线语音</button>
+            <button class="clear-link" id="clear-cache" type="button">清除下载</button>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section id="practice-view" role="tabpanel" aria-labelledby="tab-practice" tabindex="0" hidden>
+      <div class="practice-intro"><p class="eyebrow">KLEINE ÜBUNG</p><h2>选出正确的德语句子。</h2><p>根据中文意思，选择符合语法的表达。</p></div>
+      <div id="quiz-card" class="quiz-card"></div>
+    </section>
+
+    <section id="map-view" role="tabpanel" aria-labelledby="tab-map" tabindex="0" hidden>
+      <div class="practice-intro"><p class="eyebrow">SATZBAU · VISUALISIEREN</p><h2>看看句型怎样变化。</h2><p>从陈述句出发，对照时间前置、一般疑问句和特殊疑问句；颜色标出主语、变位动词与疑问词。</p></div>
+      <div class="map-workspace">
+        <label class="map-picker-label" for="map-lesson">选择章节</label>
+        <select id="map-lesson" class="map-picker"></select>
+        <label class="map-picker-label" for="map-sentence">选择当前章节的句子</label>
+        <select id="map-sentence" class="map-picker"></select>
+        <div id="sentence-map" class="sentence-map" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section id="recall-view" role="tabpanel" aria-labelledby="tab-recall" tabindex="0" hidden>
+      <div class="practice-intro"><p class="eyebrow">ABRUFEN · WIEDERHOLEN</p><h2>先回忆，再揭晓。</h2><p>看中文主动想德语；不确定的句子会加入收藏，方便之后复习。</p></div>
+      <label class="map-picker-label" for="recall-lesson">选择章节</label>
+      <select id="recall-lesson" class="map-picker recall-picker"></select>
+      <div id="recall-card" class="recall-card"></div>
+    </section>
+
+    <section id="dialogue-view" role="tabpanel" aria-labelledby="tab-dialogue" tabindex="0" hidden>
+      <div class="practice-intro"><p class="eyebrow">DIALOG · NACHSPRECHEN</p><h2>听一句，接一句。</h2><p>选择自己的角色，先听对方，再揭晓自己的台词跟读。每一行保留完整的一轮发言。</p></div>
+      <div class="import-workspace">
+        <label class="import-label" for="dialogue-course">选择对话</label><select id="dialogue-course" class="map-picker"></select>
+        <label class="import-label" for="dialogue-role">我练习的角色</label><select id="dialogue-role" class="map-picker"></select>
+        <div id="dialogue-lines" class="dialogue-lines"></div>
+        <p class="voice-note">跟读由你自行开口练习，页面不录音、不评分。整轮发言和其中的单词均可点读。</p>
+      </div>
+    </section>
+
+    <section id="import-view" role="tabpanel" aria-labelledby="tab-import" tabindex="0" hidden>
+      <div class="practice-intro"><p class="eyebrow">EIGENE MATERIALIEN</p><h2>把你的 Markdown 变成学习材料。</h2><p>导入后在本机提取德语词句与中文释义，整理成章节、点读卡片和句子结构图。</p></div>
+      <div class="import-workspace">
+        <label class="import-label" for="import-type">导入类型</label>
+        <select id="import-type" class="map-picker"><option value="markdown">带标注 Markdown</option><option value="sentences">普通句子 · 每行一句</option><option value="duo">双人对话 · 自动交替</option><option value="multi">多人对话 · 角色名标记</option></select>
+        <label class="import-label" for="import-title">材料名称</label><input id="import-title" class="map-picker" placeholder="例如：上课前的对话">
+        <p id="import-type-hint" class="voice-note">读取 Markdown 标题、双语表格和语法标注。</p>
+        <label class="import-label" for="markdown-file">选择 Markdown 文件</label>
+        <input id="markdown-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+        <label class="import-label" for="markdown-input">或把 Markdown 内容粘贴到这里</label>
+        <textarea id="markdown-input" rows="12" placeholder="# Kapitel 1\n\n- Guten Morgen! — 早上好！\n\n## 标注句子\n| Deutsch | 中文 | 词语标注 | 语法提示 |\n| --- | --- | --- | --- |\n| Ich lerne Deutsch. | 我学德语。 | Ich=主语; lerne=谓语动词; Deutsch=宾语 | 陈述句变位动词位于第二位。 |" spellcheck="false"></textarea>
+        <details class="annotation-format"><summary>查看带标注材料格式</summary><p>标准 Markdown 表格可选填“词语标注”和“语法提示”。每项标注写成 <code>德语词或短语=角色</code>，用分号分隔；程序会优先使用这些人工标注。</p><pre>| Deutsch | 中文 | 词语标注 | 语法提示 |
+| --- | --- | --- | --- |
+| Ich lerne Deutsch. | 我学德语。 | Ich=主语; lerne=谓语动词; Deutsch=宾语 | 陈述句变位动词位于第二位。 |</pre></details>
+        <div class="import-foot"><span>支持标题分章、列表和双语表格；文件只在本机读取。</span><span id="import-size">0 字符</span></div>
+        <div class="import-actions"><button id="analyze-markdown" type="button" class="recall-known">提取学习内容</button><button id="clear-markdown" type="button" class="recall-review">清空</button></div>
+        <p id="import-status" class="import-status" role="status" aria-live="polite"></p>
+        <div id="import-preview" class="import-preview" hidden></div>
+        <button id="add-imported-course" class="recall-known import-add" type="button" hidden>加入课程并开始学习</button>
+        <p class="import-note">导入完全在本机解析，不运行生成模型。未标注的句子继续使用内置基础规则；带标注的表格会直接用于语法卡片和句子结构图。</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="settings">
+    <form method="dialog" class="settings-head"><div><p class="eyebrow">EINSTELLUNGEN</p><h2>学习与声音</h2></div><button class="icon-button" aria-label="关闭">×</button></form>
+    <div class="settings-body">
+      <label class="speed-label" for="voice-select">德语音色与品质</label>
+      <select id="voice-select" class="voice-select">
+        <option value="piper">Piper Thorsten · 中等品质 · 离线</option>
+      </select>
+      <p class="voice-note" id="voice-note">Piper 为默认离线音色；也会列出设备中已安装的德语本地音色。系统音色的音质由设备提供。</p>
+      <label class="speed-label" for="speed">朗读速度 <output id="speed-value">1.0×</output></label>
+      <input id="speed" type="range" min="0.6" max="1.4" step="0.1" value="1">
+      <div class="download-detail"><div class="download-symbol">↓</div><div><strong>离线语音资源</strong><p>首次下载约 92 MB。下载后，练习材料和语音可断网使用。</p></div></div>
+      <button class="download-button full-button" id="download-dialog" type="button">下载离线包</button>
+      <p class="dialog-status" id="download-progress"></p>
+      <a class="legal-link" href="./assets/piper/README.md" target="_blank" rel="noopener">语音模型来源与许可</a>
+    </div>
+  </dialog>
+  <footer><span>DEUTSCH LERNEN</span><span>声音在本设备生成，文本不上传。</span></footer>
+</body>
+</html>
