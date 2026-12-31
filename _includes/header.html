@@ -1,11 +1,17 @@
-<div class="header-info">
-  <span class="header-info-name">{{ site.title }}</span>
-  <span class="header-info-desc">{{ site.description }}</span>
+<div class="site-masthead">
+  <a class="site-brand" href="{{ '/' | relative_url }}">{{ site.title }}</a>
+  <span class="site-description">{{ site.description }}</span>
 </div>
-<nav class="header-nav">
-  <ul class="header-main-nav">
-  {% for item in site.data.menus %}
-    <li class="header-main-nav-item"><a href="{% if item.absoluteUrl != true %}{{ site.baseurl }}/{% endif %}{{ item.url }}">{% if item.default %}{{ site.data.lang[site.language][item.default] }}{% else %}{{ item.title }}{% endif %}</a></li>
-  {% endfor %}
-  </ul>
+<nav class="site-navigation" aria-label="主导航">
+  <a href="{{ '/' | relative_url }}" {% if page.url == '/' %}aria-current="page"{% endif %}>首页</a>
+  <details class="nav-group"><summary>文章</summary><div class="nav-menu">
+    <a href="{{ '/notes/' | relative_url }}">笔记</a><a href="{{ '/insights/' | relative_url }}">见闻</a><a href="{{ '/solution/' | relative_url }}">问题与解法</a><a href="{{ '/archive/' | relative_url }}">全部归档</a>
+  </div></details>
+  <details class="nav-group"><summary>学习与工具</summary><div class="nav-menu">
+    <a href="{{ '/german/' | relative_url }}">德语练习室</a><a href="{{ '/deu/' | relative_url }}">德国大学地图</a><a href="{{ '/filestore/' | relative_url }}">文件柜</a>
+  </div></details>
+  <details class="nav-group"><summary>关于与交流</summary><div class="nav-menu">
+    <a href="{{ '/about/' | relative_url }}">关于我</a><a href="{{ '/talk/' | relative_url }}">交流</a><a href="{{ '/saysth/' | relative_url }}">随想</a>
+  </div></details>
+  <a class="nav-search" href="{{ '/search/' | relative_url }}">搜索 ↗</a>
 </nav>

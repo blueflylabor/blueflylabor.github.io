@@ -1,6 +1,19 @@
 ---
 layout: default
 ---
-
-{% include posts.html %}
-
+<section class="home-intro">
+  <p class="section-kicker">NOTES · LEARNING · BUILDING</p>
+  <h1>记录所学，也把想法做出来。</h1>
+  <p>这里收藏技术笔记、生活见闻和解决问题的过程，也放着正在打磨的学习工具。</p>
+  <a class="primary-link" href="{{ '/notes/' | relative_url }}">浏览笔记 →</a>
+</section>
+<section class="home-tools" aria-label="学习与探索">
+  <a class="home-tool" href="{{ '/german/' | relative_url }}"><span>DEUTSCH</span><h2>德语练习室 ↗</h2><p>点读笔记、理解句子结构，分角色练习对话。</p></a>
+  <a class="home-tool" href="{{ '/deu/' | relative_url }}"><span>EXPLORE</span><h2>德国大学地图 ↗</h2><p>从地图出发，探索学校与城市。</p></a>
+</section>
+<section class="home-recent">
+  <div class="section-heading"><h2>最近更新</h2><a href="{{ '/archive/' | relative_url }}">全部文章 →</a></div>
+  {% for post in site.posts limit:8 %}
+  <article class="home-post"><div><h3><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h3><p>{{ post.excerpt | strip_html | truncate: 100 }}</p></div><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: '%Y-%m-%d' }}</time></article>
+  {% endfor %}
+</section>
