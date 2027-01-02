@@ -68,7 +68,7 @@
           </div>
 
           <div class="reader-toolbar">
-            <button type="button" id="read-all" class="text-action">▶ 朗读全部</button><button type="button" id="stop-all" class="text-action">■ 停止</button><span class="reading-hint">点单词听词音 · 点句子听整句</span>
+            <button type="button" id="read-all" class="text-action">▶ 朗读全部</button><button type="button" id="stop-all" class="text-action">■ 停止</button><span class="reading-hint"></span>
             <button type="button" class="text-action" id="toggle-translation" aria-pressed="true">中译已显示 <span>⌄</span></button>
             <span class="text-action-help">也可拖选文字后直接朗读</span>
           </div>
@@ -132,22 +132,22 @@
         <label class="import-label" for="dialogue-course">选择对话</label><select id="dialogue-course" class="map-picker"></select>
         <label class="import-label" for="dialogue-role">我练习的角色</label><select id="dialogue-role" class="map-picker"></select>
         <div id="dialogue-lines" class="dialogue-lines"></div>
-        <p class="voice-note">跟读由你自行开口练习，页面不录音、不评分。整轮发言和其中的单词均可点读。</p>
+        <p class="voice-note">跟读由你自行开口练习，页面不录音、不评分。自动识别词、短语和分句，可切换点读。语法提示仅供参考。点「文」查看语法，点 ▶ 听整轮。</p>
       </div>
     </section>
 
     <section id="import-view" role="tabpanel" aria-labelledby="tab-import" tabindex="0" hidden>
-      <div class="practice-intro"><p class="eyebrow">EIGENE MATERIALIEN</p><h2>把你的 Markdown 变成学习材料。</h2><p>导入后在本机提取德语词句与中文释义，整理成章节、点读卡片和句子结构图。</p></div>
+      <div class="practice-intro"><p class="eyebrow">EIGENE MATERIALIEN</p><h2>导入文本或对话</h2><p>导入后在本机提取德语词句与中文释义，整理成章节、点读卡片和句子结构图。</p></div>
       <div class="import-workspace">
         <label class="import-label" for="import-type">导入类型</label>
-        <select id="import-type" class="map-picker"><option value="markdown">带标注 Markdown</option><option value="sentences">普通句子 · 每行一句</option><option value="duo">双人对话 · 自动交替</option><option value="multi">多人对话 · 角色名标记</option></select>
+        <select id="import-type" class="map-picker"><option value="sentences">德语段落 · 自动分句</option><option value="markdown">Markdown · 可选标注</option><option value="duo">双人对话 · 自动交替</option><option value="multi">多人对话 · 角色名标记</option></select>
         <label class="import-label" for="import-title">材料名称</label><input id="import-title" class="map-picker" placeholder="例如：上课前的对话">
-        <p id="import-type-hint" class="voice-note">读取 Markdown 标题、双语表格和语法标注。</p>
-        <label class="import-label" for="markdown-file">选择 Markdown 文件</label>
+        <p id="import-type-hint" class="voice-note">粘贴德语段落，自动分句。</p>
+        <label class="import-label" for="markdown-file">选择文本或 Markdown 文件</label>
         <input id="markdown-file" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
-        <label class="import-label" for="markdown-input">或把 Markdown 内容粘贴到这里</label>
-        <textarea id="markdown-input" rows="12" placeholder="# Kapitel 1\n\n- Guten Morgen! — 早上好！\n\n## 标注句子\n| Deutsch | 中文 | 词语标注 | 语法提示 |\n| --- | --- | --- | --- |\n| Ich lerne Deutsch. | 我学德语。 | Ich=主语; lerne=谓语动词; Deutsch=宾语 | 陈述句变位动词位于第二位。 |" spellcheck="false"></textarea>
-        <details class="annotation-format"><summary>查看带标注材料格式</summary><p>标准 Markdown 表格可选填“词语标注”和“语法提示”。每项标注写成 <code>德语词或短语=角色</code>，用分号分隔；程序会优先使用这些人工标注。</p><pre>| Deutsch | 中文 | 词语标注 | 语法提示 |
+        <label class="import-label" for="markdown-input">或粘贴文本</label>
+        <textarea id="markdown-input" rows="12" placeholder="Heute ist Montag. Wir fahren mit dem Bus zur Schule." spellcheck="false"></textarea>
+        <details class="annotation-format" hidden><summary>查看带标注材料格式</summary><p>标准 Markdown 表格可选填“词语标注”和“语法提示”。每项标注写成 <code>德语词或短语=角色</code>，用分号分隔；程序会优先使用这些人工标注。</p><pre>| Deutsch | 中文 | 词语标注 | 语法提示 |
 | --- | --- | --- | --- |
 | Ich lerne Deutsch. | 我学德语。 | Ich=主语; lerne=谓语动词; Deutsch=宾语 | 陈述句变位动词位于第二位。 |</pre></details>
         <div class="import-foot"><span>支持标题分章、列表和双语表格；文件只在本机读取。</span><span id="import-size">0 字符</span></div>
@@ -155,7 +155,7 @@
         <p id="import-status" class="import-status" role="status" aria-live="polite"></p>
         <div id="import-preview" class="import-preview" hidden></div>
         <button id="add-imported-course" class="recall-known import-add" type="button" hidden>加入课程并开始学习</button>
-        <p class="import-note">导入完全在本机解析，不运行生成模型。未标注的句子继续使用内置基础规则；带标注的表格会直接用于语法卡片和句子结构图。</p>
+        <p class="import-note">导入完全在本机解析，不运行生成模型。浏览器自动分词、分句，短语和语法由规则推断，可能有误。</p>
       </div>
     </section>
   </main>

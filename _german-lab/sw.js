@@ -1,11 +1,6 @@
 const CACHE = 'german-lab-offline-v1';
 const FILES = [
   './', './index.html', './style.css', './app.js', './i18n.js', './lessons.json',
-  './materials/annotated/01-08-打招呼与自我介绍.md',
-  './materials/annotated/09-11-动词变位.md',
-  './materials/annotated/09-11-语序与提问.md',
-  './materials/annotated/12-15-sein与haben.md',
-  './materials/annotated/16-18-年龄与日常对话.md',
   './german/piper-worker.js',
   './assets/piper/voice/de_DE-thorsten-medium.onnx',
   './assets/piper/voice/de_DE-thorsten-medium.onnx.json',

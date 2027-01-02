@@ -107,6 +107,30 @@
         ["Morgen lernen wir Robotik.", "明天我们学习机器人学。"],
         ["Super!", "太好了！"]
       ]
+    },
+    {
+      "id": "before-class",
+      "title": "上课前 · 午饭之约",
+      "source": "Yancey × Max",
+      "speakers": ["Yancey", "Max", "Yancey", "Max", "Yancey", "Max", "Yancey", "Max", "Yancey", "Max", "Yancey", "Max", "Yancey", "Max", "Yancey", "Max"],
+      "items": [
+        ["Hallo, Max! Wie geht es dir?", "你好，Max！你怎么样？"],
+        ["Hallo, Yancey! Mir geht's gut. Wie spät ist es jetzt?", "你好，Yancey！我很好。现在几点了？"],
+        ["Es ist acht Uhr. Der Unterricht beginnt um acht Uhr fünfzehn.", "八点了。八点十五分开始上课。"],
+        ["Ach ja, stimmt! Wir haben noch etwas Zeit.", "啊对，没错！我们还有点时间。"],
+        ["Natürlich! Hast du heute Nachmittag Zeit?", "当然！你今天下午有空吗？"],
+        ["Ja! Ich habe am Nachmittag keinen Unterricht, aber ich muss heute Abend meine Hausaufgaben machen, weil morgen die Frist abläuft.", "有！我下午没课，但今晚得做作业，因为明天就到截止时间了。"],
+        ["Was ist mit Pin?", "Pin 呢？"],
+        ["Äh, ihr geht es gut. Sie hat jetzt keinen Unterricht. Sie möchte heute im Fitnessstudio Sport treiben. Vielleicht hat sie am Nachmittag Zeit.", "呃，她很好。她现在没课。她今天想去健身房运动。也许她下午有空。"],
+        ["Ich denke, wir könnten zusammen etwas essen.", "我想我们可以一起吃点东西。"],
+        ["Alles klar, ich werde mich bei ihr melden und nachfragen, ob sie Zeit hat.", "好的，我会联系她，问问她有没有时间。"],
+        ["Um wie viel Uhr essen wir zu Mittag?", "我们几点吃午饭？"],
+        ["Um zwölf Uhr. Hast du da Zeit?", "十二点。那时你有空吗？"],
+        ["Ja, gerne!", "好啊，乐意！"],
+        ["Es ist fast Viertel nach acht. Wir müssen so schnell wie möglich zum Unterricht.", "快八点一刻了。我们得尽快去上课。"],
+        ["Ja! Lass uns zum Klassenzimmer gehen.", "好！我们去教室吧。"],
+        ["Bis später!", "待会儿见！"]
+      ]
     }
   ],
   "quiz": [

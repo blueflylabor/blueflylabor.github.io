@@ -206,73 +206,189 @@ function speakTracked(text, row) {
   markRead(text);
   speak(text, row);
 }
-function analyzeSentence(text, annotation = null) {
-  const tokens = text.match(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu) || [];
-  if (annotation && Array.isArray(annotation.parts) && annotation.parts.length) {
-    const labels = tokens.map(() => '词句内容');
-    annotation.parts.forEach(part => {
-      const target = part.text.match(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu)?.map(word => word.toLocaleLowerCase('de')) || [];
-      if (!target.length) return;
-      for (let start = 0; start <= tokens.length - target.length; start++) {
-        if (target.every((word, offset) => tokens[start + offset].toLocaleLowerCase('de') === word)) {
-          target.forEach((_, offset) => { labels[start + offset] = part.role; });
-        }
-      }
-    });
-    return { tokens, labels, rule: annotation.rule || '使用导入材料提供的词语标注。', verb: annotation.parts.find(part => /动词|谓语/i.test(part.role))?.text || '' };
-  }
-  const lower = tokens.map(word => word.toLocaleLowerCase('de'));
-  const labels = tokens.map(() => '补充信息');
-  if (tokens.length <= 3 && !/[.!?]$/.test(text.trim())) {
-    return { tokens, labels: tokens.map(() => '词汇/短语'), rule: '这是词汇或短语卡片，适合结合释义和发音记忆，不做句子语序分析。', verb: '' };
-  }
-  const clauses = text.trim().split(/(?<=[.!?])\s+(?=[\p{Lu}])/u);
-  if (clauses.length > 1) {
-    return { tokens, labels: tokens.map(() => '分句内容'), rule: '这段包含多个句子。结构图保留整段内容；建议逐句展开语法卡片，避免把不同分句的语序混在一起。', verb: '' };
-  }
-  if (/^(guten morgen|guten tag|guten abend|hallo|tschüss|super|ja|nein)\b/i.test(text.trim())) {
-    return { tokens, labels: tokens.map(() => '固定表达'), rule: '问候语或简短回应：作为整体记忆和使用，不按普通陈述句拆分。', verb: '' };
-  }
-  const whWords = new Set(['wer', 'was', 'wo', 'woher', 'wohin', 'wann', 'warum', 'wie', 'welche', 'welcher', 'welches']);
-  const verbForms = new Set([
-    'bin','bist','ist','sind','seid','habe','hast','hat','haben','habt',
-    'heiße','heißt','heißen','komme','kommst','kommt','kommen','wohne','wohnst','wohnt','wohnen',
-    'lerne','lernst','lernt','lernen','studiere','studierst','studiert','studieren',
-    'spreche','sprichst','spricht','sprechen','lese','liest','lesen','fahre','fährst','fährt','fahren',
-    'isst','essen','macht','machen','werde','wirst','wird','werden','werdet'
-  ]);
-  const verbIndices = lower.flatMap((word, index) => verbForms.has(word) ? [index] : []);
-  const verbIndex = verbIndices[0] ?? -1;
-  const questionWord = whWords.has(lower[0]);
-  const yesNoQuestion = text.trim().endsWith('?') && !questionWord;
-  const timeWords = new Set(['heute','morgen','jetzt','gerade','gestern','bald']);
-  const timeIndex = lower.findIndex(word => timeWords.has(word));
-  const pronouns = new Set(['ich','du','er','sie','es','wir','ihr','das']);
-  let subjectIndex = -1;
-  if (questionWord) subjectIndex = lower.findIndex((word, index) => index > verbIndex && pronouns.has(word));
-  else if (yesNoQuestion) subjectIndex = lower.findIndex((word, index) => index > 0 && pronouns.has(word));
-  else if (pronouns.has(lower[0])) subjectIndex = 0;
-  else if (timeIndex === 0 && verbIndex >= 0 && verbIndex + 1 < tokens.length) subjectIndex = verbIndex + 1;
-  else if (verbIndex === 1) subjectIndex = 0;
-  if (questionWord) labels[0] = '疑问词';
-  else if (yesNoQuestion && verbIndex === 0) labels[0] = '句首动词';
-  if (timeIndex >= 0) labels[timeIndex] = '时间';
-  if (subjectIndex >= 0) labels[subjectIndex] = '主语';
-  verbIndices.forEach(index => { labels[index] = '谓语动词'; });
-  const negationIndex = lower.findIndex(word => ['nicht','kein','keine','keinen'].includes(word));
-  if (negationIndex >= 0) labels[negationIndex] = '否定词';
-  const ausIndex = lower.indexOf('aus');
-  if (ausIndex >= 0) labels[ausIndex] = '来源介词';
-  let rule;
-  if (yesNoQuestion && verbIndex === 0) rule = '是非问句：变位动词放在句首，主语紧跟其后。';
-  else if (questionWord && verbIndex >= 0) rule = '特殊疑问句：疑问词在句首，变位动词通常位于第二位，主语随后。';
-  else if (timeIndex === 0 && subjectIndex > 0 && verbIndex > 0) rule = '时间放在句首时，仍遵守动词第二位；主语移到动词后。';
-  else if (verbIndex >= 0) rule = '陈述句：变位动词位于第二位。语序标注基于常见 A1 句型。';
-  else rule = '当前词表未识别出变位动词，先查看词语功能；语序提示可能不适用。';
-  if (verbIndices.length > 1) rule += ' 句中识别到多个谓语，可能由并列结构连接。';
-  return { tokens, labels, rule, verb: verbIndex >= 0 ? tokens[verbIndex] : '' };
+// Reuse ICU's German segmenters across lessons. Keep offsets for punctuation.
+const segmenter = granularity => typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter('de', {granularity}) : null;
+const deSentence = segmenter('sentence');
+const deWord = segmenter('word');
+
+function sentencesOf(text) {
+  const sentences = deSentence ? Array.from(deSentence.segment(text), s => s.segment)
+    : text.split(/(?<=[.!?])\s+/u);
+  return sentences.map(s => s.trim()).filter(Boolean);
 }
-function sentenceRow(text, translation, index, annotation = null) {
+function germanTokens(text) {
+  const tokens = [];
+  const spans = deWord ? deWord.segment(text) : text.matchAll(/[\p{L}\p{M}\d]+(?:['’][\p{L}\p{M}\d]+)*/gu);
+  for (const span of spans) {
+    if (span.isWordLike === false) continue;
+    const value = span.segment ?? span[0];
+    const last = tokens.at(-1);
+    const gap = last && text.slice(last.end,span.index);
+    const clock = gap === ':' && /^\d{1,2}$/.test(last.word) && /^\d{2}$/.test(value);
+    if (clock || (last && /^[-‑'’]$/.test(gap))) {
+      last.word += text.slice(last.end,span.index) + value;
+      last.end = span.index + value.length;
+    } else tokens.push({word:value, start:span.index, end:span.index+value.length});
+  }
+  return tokens;
+}
+function clauseTexts(text) {
+  return sentencesOf(text).flatMap(sentence => {
+    const tokens = germanTokens(sentence);
+    const cuts = [0];
+    tokens.forEach(({start,word},i) => {
+      if (!i) return;
+      const gap = sentence.slice(tokens[i-1].end,start);
+      const next = tokens[i+1]?.word || '';
+      const connector = /^(weil|ob|dass|wenn|als|damit|obwohl|bevor|nachdem|während|falls|aber|denn|sondern|ich|du|wir|sie|er|es|ihr)$/i;
+      if (/[!?;]/.test(gap) || (gap.includes(',') && connector.test(word)) ||
+          (/^(und|oder)$/i.test(word) && /^(ich|du|wir|sie|er|es|ihr)$/i.test(next))) cuts.push(start);
+    });
+    return cuts.map((start,i) => sentence.slice(start,cuts[i+1]).trim());
+  });
+}
+// Local, conservative chunking for German learner text.
+function germanChunks(text, annotation) {
+  const clean = word => word.toLowerCase().replace(/^[^\p{L}\d]+|[^\p{L}\d]+$/gu, '');
+  const modal = /^(?:muss|musst|müssen|müsst|kann|kannst|könn\w*|könnt\w*|möchte\w*|will|willst|woll\w*|soll\w*|darf|darfst|dürf\w*)$/;
+  const finite = word => modal.test(word) || /^(?:bin|bist|ist|sind|seid|war|waren|hat|hast|habt|habe|haben|werde|wird|werden|geht['’]s|liest|isst|fährt|läuft|abläuft|sprichst|spricht|gibt|lass|(?:stimm|geh|komm|lern|wohn|arbeit|spiel|mach|beginn|denk|studier|heiß|erklär|öffn|besprech|bestell|plan|fahr|frag|kauf|koch|besuch|brauch|bring|bleib|steh|les|sprech|trink|ess|schreib|treff|wart|schau|hör|end|find|seh|lieg|schlaf|fahr|meld|lauf)(?:e|st|t|et|est|en))$/.test(word);
+  const subject = /^(ich|du|er|sie|es|wir|ihr|das)$/;
+  const det = /^(?:d(?:er|ie|as|em|en|es)|(?:ein|kein|mein|dein|sein|ihr|unser|eur|dies)(?:e|er|en|em|es)?)$/;
+  const prep = /^(?:in|im|ins|am|an|auf|aus|mit|bei|nach|vor|von|vom|zu|zum|zur|für|über|ohne|um|bis|seit|ab|durch|unter|neben)$/;
+  const time = /^(?:heute|gestern|morgen|jetzt|bald|gerade|später|früh|abend|mittag|nachmittag|vormittag|nacht|wochenende|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|uhr)$/;
+  const clock = /^(?:\d+(?::\d+)?|eins?|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|fünfzehn|dreißig|halb|viertel|uhr)$/;
+  const sub = /^(weil|ob|dass|wenn|als|damit|obwohl|bevor|nachdem|während|bis|falls)$/;
+  const custom = (annotation?.parts || []).map(p => [p.text.split(/\s+/).map(clean), p.role]).sort((a,b)=>b[0].length-a[0].length);
+  const segments = clauseTexts(text);
+  // A fronted subordinate clause is followed by the finite verb of the main clause.
+  return segments.flatMap(segment => {
+    const tokens = germanTokens(segment);
+    const words = tokens.map(({start},i) => segment.slice(i ? start : 0,tokens[i+1]?.start).trim());
+    const boundary = words.findIndex((word, i) => word.endsWith(',') && finite(clean(words[i+1] || '')));
+    return boundary >= 0 ? [words.slice(0,boundary+1).join(' '), words.slice(boundary+1).join(' ')] : [segment];
+  }).map(segment => {
+    const tokens = germanTokens(segment);
+    const raw = tokens.map(t => t.word), w = raw.map(clean), parts = [];
+    if (!raw.length) return {parts:[[segment,'词语']],note:''};
+    const dependent = sub.test(w[0]) && w.length > 2 && (finite(w.at(-1)) || /(?:t|en|st|e)$/.test(w.at(-1)));
+    let v = dependent ? w.length-1 : w.findIndex(finite);
+    if (v < 0) {
+      // Only infer unfamiliar verbs when the ending agrees with a nearby pronoun.
+      const endings = {__proto__:null, ich:/e$/, du:/st$/, er:/t$/, es:/t$/, wir:/en$/, ihr:/t$/, sie:/(?:t|en)$/};
+      v = w.findIndex((word,k) => !time.test(word) && !prep.test(word) && !det.test(word) &&
+        (k === 0 || !/^\p{Lu}/u.test(raw[k])) && (endings[w[k-1]]?.test(word) || endings[w[k+1]]?.test(word)));
+    }
+    const frame = v >= 0 && (modal.test(w[v]) || /^(werde|wird|werden|lass)$/.test(w[v]));
+    let i = 0, hasSubject = false;
+    function take(end, role) {
+      parts.push([segment.slice(i ? tokens[i].start : 0,tokens[end]?.start).trim(),role]);
+      if (role.includes('主语')) hasSubject = true;
+      i = end;
+    }
+    function nounEnd(start) {
+      let j = start;
+      if (det.test(w[j])) j++;
+      while (j < start+4 && /^[a-zäöü].*(?:e|en|er|es|em)$/.test(raw[j]) && !finite(w[j]) && !prep.test(w[j])) j++;
+      return /^\p{Lu}/u.test(raw[j] || '') ? j+1 : start;
+    }
+    while (i < raw.length) {
+      const a = w[i], b = w[i+1];
+      const marked = custom.find(([words]) => words.every((word,k)=>word===w[i+k]));
+      if (marked && (marked[0].length > 1 || !prep.test(a))) take(i+marked[0].length,marked[1]);
+      else if (i===0 && dependent) take(i+1,'从属连词');
+      else if (/^(aber|und|oder|denn|sondern)$/.test(a)) take(i+1,'并列连词');
+      else if (i===v) take(i+1,dependent?'句末动词':modal.test(a)?'情态动词':'变位动词');
+      else if (a==='um' && b==='wie' && w[i+2]==='viel' && w[i+3]==='uhr') take(i+4,'疑问短语');
+      else if (/^(wie|was|wo|wer|wann|woher|wohin|warum)$/.test(a)) take(i+(a==='wie' && /^(alt|spät|viel|lange|oft)$/.test(b)?2:1),'疑问词');
+      else if (a==='so' && w[i+2]==='wie' && w[i+3]==='möglich') take(i+4,'方式');
+      else if (a==='viertel' && /^(nach|vor)$/.test(b) && clock.test(w[i+2])) take(i+3,'时间');
+      else if ((a==='um' && clock.test(b)) || (clock.test(a) && b==='uhr')) {
+        let j=i+1; while(clock.test(w[j])) j++;
+        take(j,'时间');
+      } else if (prep.test(a) && b) {
+        const end = Math.max(nounEnd(i+1), i+2);
+        take(end,time.test(w[end-1])?'时间':'介词短语');
+      } else if (time.test(a)) take(i+(/^(heute|morgen|gestern)$/.test(a) && time.test(b)?2:1),'时间');
+      else if (det.test(a) && nounEnd(i)>i) take(nounEnd(i),!hasSubject && v>=0 && (i<v || i===v+1) && !subject.test(w[v+1])?'主语':'名词短语');
+      else if (subject.test(a) && !hasSubject && v>=0 && !(a==='ihr' && w.includes('es'))) take(i+1,'主语');
+      else if (a==='etwas' && (/^\p{Lu}/u.test(raw[i+1]||'') || b==='zeit')) take(i+2,'名词短语');
+      else if (/^(zusammen|allein|gemeinsam|gern|gerne)$/.test(a)) take(i+1,'方式');
+      else if (/^(mir|dir|ihm|ihnen|mich|dich|sich|uns|euch|ihr)$/.test(a)) take(i+1,'代词');
+      else if (frame && i>v && (i===w.length-1 || /^(und|oder)$/.test(b)) && /(?:en|eln|ern)$/.test(a) && !/^\p{Lu}/u.test(raw[i])) take(i+1,'动词原形');
+      else take(i+1,'词语');
+    }
+    const note = dependent ? '从句 · 留意句末变位动词' : parts.some(([,role]) => role==='动词原形') ? '动词框架 · 留意变位动词和动词原形' :
+      v===0 && segment.endsWith('?') ? '一般疑问句 · 变位动词在前' : v>=0 ? '观察主语与变位动词的位置' : '按原文练习';
+    return {parts,note:annotation?.rule || note};
+  });
+}
+function studyBlocks(clauses, mode = 'phrase', explain = false) {
+  const box = document.createElement('div');
+  box.className = 'study-blocks';
+  box.dataset.mode = explain ? 'grammar' : mode;
+  for (const {note, parts} of clauses) {
+    const line = document.createElement('div');
+    line.className = 'study-line';
+    const units = mode === 'clause' ? [[parts.map(([de]) => de).join(' '), '分句']] :
+      mode === 'word' ? parts.flatMap(([de]) => germanTokens(de).map(({word}) => [word, '单词'])) : parts;
+    for (const [de, role] of units) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.lang = 'de';
+      button.className = 'study-piece';
+      button.dataset.kind = /动词/.test(role) ? 'verb' : /主语/.test(role) ? 'subject' :
+        /连词|疑问/.test(role) ? 'link' : /时间/.test(role) ? 'time' : 'other';
+      button.textContent = de;
+      button.title = role;
+      if (explain && mode === 'phrase') {
+        const tag = document.createElement('small');
+        tag.lang = 'zh-CN';
+        tag.textContent = role;
+        button.append(tag);
+      }
+      button.onclick = () => speakTracked(de);
+      line.append(button);
+    }
+    box.append(line);
+    if (explain) {
+      const hint = document.createElement('p');
+      hint.textContent = note;
+      box.append(hint);
+    }
+  }
+  return box;
+}
+
+const modes = [['word','词'],['phrase','短语'],['clause','分句']];
+function readingControls(list, refresh) {
+  const bar = document.createElement('div');
+  bar.className = 'unit-actions';
+  const label = document.createElement('strong');
+  label.textContent = '点读单位';
+  bar.append(label);
+  const key = 'mode-' + list.id;
+  const saved = getStore(key,'phrase');
+  list.dataset.mode = modes.some(([mode]) => mode === saved) ? saved : 'phrase';
+  for (const [mode,title] of modes) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = title;
+    button.setAttribute('aria-pressed',String(mode === list.dataset.mode));
+    button.onclick = () => {
+      list.dataset.mode = mode;
+      setStore(key,mode);
+      for (const item of bar.querySelectorAll('button')) item.setAttribute('aria-pressed',String(item===button));
+      refresh();
+    };
+    bar.append(button);
+  }
+  list.before(bar);
+}
+readingControls($('#sentence-list'),renderSentences);
+readingControls($('#dialogue-lines'),renderDialogue);
+
+function sentenceRow(text, translation, index, annotation = null, mode = $('#sentence-list').dataset.mode) {
   const row = document.createElement('article');
   row.className = 'sentence-row-wrap';
   const line = document.createElement('div');
@@ -285,25 +401,8 @@ function sentenceRow(text, translation, index, annotation = null) {
   const german = document.createElement('div');
   german.className = 'german-text';
   german.lang = 'de';
-  const pieces = text.split(/([\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*)/gu);
-  for (const piece of pieces) {
-    if (/^[\p{L}\p{M}\p{N}]/u.test(piece)) {
-      const word = document.createElement('button');
-      word.type = 'button';
-      word.className = 'word-chip';
-      word.textContent = piece;
-      word.lang = 'de';
-      word.title = '点读 ' + piece;
-      word.setAttribute('aria-label', '朗读单词 ' + piece);
-      word.addEventListener('click', event => { event.stopPropagation(); speakTracked(piece, row); });
-      german.append(word);
-    } else german.append(document.createTextNode(piece));
-  }
-  german.title = '点击句子区域朗读整句';
-  german.addEventListener('click', event => {
-    if (event.target.closest('.word-chip')) return;
-    speakTracked(text, row);
-  });
+  const clauses = germanChunks(text, annotation);
+  german.append(studyBlocks(clauses,mode));
   const zh = document.createElement('div');
   zh.className = 'translation-text';
   zh.hidden = !showTranslation;
@@ -316,23 +415,12 @@ function sentenceRow(text, translation, index, annotation = null) {
   const grammar = document.createElement('button');
   grammar.type = 'button'; grammar.className = 'row-action grammar-action'; grammar.title = '语法分析';
   grammar.setAttribute('aria-label', '分析语法 ' + text); grammar.textContent = '文';
-  const analysis = document.createElement('section');
-  analysis.className = 'grammar-analysis'; analysis.hidden = true;
-  const parsed = analyzeSentence(text, annotation);
-  const analysisTitle = document.createElement('strong'); analysisTitle.textContent = '句子结构';
-  const chips = document.createElement('div'); chips.className = 'grammar-chips';
-  parsed.tokens.forEach((token, i) => {
-    const item = document.createElement('span'); item.className = 'grammar-chip';
-    const word = document.createElement('b'); word.textContent = token;
-    const role = document.createElement('small'); role.textContent = parsed.labels[i];
-    item.append(word, role); chips.append(item);
-  });
-  const rule = document.createElement('p'); rule.textContent = parsed.rule;
-  analysis.append(analysisTitle, chips, rule);
+  grammar.setAttribute('aria-expanded','false');
   grammar.addEventListener('click', () => {
-    analysis.hidden = !analysis.hidden;
-    grammar.classList.toggle('active', !analysis.hidden);
-    grammar.setAttribute('aria-expanded', String(!analysis.hidden));
+    const expanded = grammar.getAttribute('aria-expanded') !== 'true';
+    german.replaceChildren(studyBlocks(clauses,expanded ? 'phrase' : mode,expanded));
+    grammar.setAttribute('aria-expanded',String(expanded));
+    grammar.classList.toggle('active', expanded);
   });
   const savedWords = getSaved();
   const save = document.createElement('button');
@@ -348,7 +436,7 @@ function sentenceRow(text, translation, index, annotation = null) {
     setStore('saved', next); renderSaved(); renderSentences();
   });
   line.append(num, copy, play, grammar, save);
-  row.append(line, analysis);
+  row.append(line);
   return row;
 }
 function renderLessons() {
@@ -375,7 +463,7 @@ function renderLessons() {
   const lesson = course.find(item => item.id === activeLesson) || course[0];
   $('#chapter-title').textContent = lesson.title;
   $('#chapter-source').textContent = lesson.source;
-  $('#chapter-description').textContent = '点读词语、句子，展开分析查看语序和词语功能。';
+  $('#chapter-description').textContent = '点击文字听发音，▶ 读整句，文 查看语法。';
 }
 function renderSentences() {
   const list = $('#sentence-list');
@@ -488,7 +576,8 @@ function renderMap() {
   course.forEach(item => { const option = document.createElement('option'); option.value = item.id; option.textContent = item.title; lessonPicker.append(option); });
   lessonPicker.value = activeLesson;
   const picker = $('#map-sentence');
-  const previous = picker.value;
+  const previous = picker.dataset.lesson === lesson.id ? picker.value : '';
+  picker.dataset.lesson = lesson.id;
   picker.replaceChildren();
   lesson.items.forEach(([text, zh], index) => {
     const option = document.createElement('option');
@@ -497,7 +586,20 @@ function renderMap() {
   });
   picker.value = previous !== '' && lesson.items[Number(previous)] ? previous : '0';
   const [text, translation, , annotation] = lesson.items[Number(picker.value)] || lesson.items[0];
-  const parsed = analyzeSentence(text, annotation);
+  const clauses = germanChunks(text, annotation);
+  const parts = clauses[0]?.parts || [];
+  const simple = clauses.length === 1 && parts.every(([de]) => germanTokens(de).length === 1) &&
+    parts.some(([,role]) => role === '主语') && parts.some(([,role]) => /变位动词|谓语动词/.test(role)) && !/[,;0-9-]/.test(text);
+  if (!simple) {
+    const listen = document.createElement('button');
+    listen.type = 'button';
+    listen.className = 'map-listen';
+    listen.textContent = '▶ ' + text;
+    listen.onclick = () => speakTracked(text);
+    $('#sentence-map').replaceChildren(listen, studyBlocks(clauses,'phrase',true));
+    return;
+  }
+  const parsed = {labels: parts.map(([,role]) => role), rule: clauses[0].note};
   const map = $('#sentence-map'); map.replaceChildren();
   const words = text.match(/[\p{L}\p{M}]+(?:['’][\p{L}\p{M}]+)*/gu) || [];
   const lower = words.map(word => word.toLocaleLowerCase('de'));
@@ -788,42 +890,16 @@ const annotationTitleMap = new Map([
 function normalizedAnnotationTitle(title) {
   return title.trim().replace(/[–—]/g, '-').replace(/\s*·\s*/g, '|').replace(/\s+/g, ' ').toLocaleLowerCase();
 }
-async function loadPackagedAnnotations() {
-  const files = [
-    '01-08-打招呼与自我介绍.md',
-    '09-11-动词变位.md',
-    '09-11-语序与提问.md',
-    '12-15-sein与haben.md',
-    '16-18-年龄与日常对话.md'
-  ];
-  const entries = await Promise.all(files.map(async file => {
-    try {
-      const response = await fetch('./materials/annotated/' + encodeURIComponent(file));
-      if (!response.ok) return [];
-      const groups = parseMarkdown(await response.text(), file);
-      return groups.flatMap(group => {
-        const boardId = annotationTitleMap.get(normalizedAnnotationTitle(group.title));
-        if (!boardId) return [];
-        return group.items.flatMap(([text, , , annotation]) => annotation?.parts?.length ? [[boardId, text, annotation]] : []);
-      });
-    } catch { return []; }
-  }));
-  const annotations = {};
-  entries.flat().forEach(([boardId, text, annotation]) => {
-    annotations[boardId] ||= {};
-    annotations[boardId][text] = annotation;
-  });
-  return annotations;
-}
 function parsePlainImport(source, type, title) {
-  const lines = source.replace(/\\\s*\r?\n/g, '\n').split(/\r?\n/).map(line => line.trim().replace(/\\+$/, '').trim()).filter(Boolean);
+  let lines = source.replace(/\\\s*\r?\n/g, '\n').split(/\r?\n/).map(line => line.trim().replace(/\\+$/, '').trim()).filter(Boolean);
+  if (type === 'sentences') lines = lines.flatMap(sentencesOf);
   const turns = [];
-  const explicitCount = lines.filter(line => /^([^:：]{1,40})[:：]\s*(.+)$/u.test(line)).length;
+  const explicitCount = lines.filter(line => /^([^:：]{1,40})[:：](?!\d)\s*(.+)$/u.test(line)).length;
   if (type === 'duo' && explicitCount > 0 && explicitCount !== lines.length) throw new Error('角色名标记不完整，请给每行补上角色名，或全部去掉按 A / B 交替。');
   const items = [];
   const names = new Set();
   for (const [index, line] of lines.entries()) {
-    const marked = type === 'sentences' ? null : line.match(/^([^:：]{1,40})[:：]\s*(.+)$/u);
+    const marked = type === 'sentences' ? null : line.match(/^([^:：]{1,40})[:：](?!\d)\s*(.+)$/u);
     if (type === 'multi' && !marked) throw new Error('多人对话请为每一轮发言加角色名，例如 Max: Hallo!；未标记的内容不会自动猜测角色。');
     const speaker = marked ? marked[1].trim() : index % 2 === 0 ? '角色 A' : '角色 B';
     const text = (marked ? marked[2] : line).trim();
@@ -856,7 +932,7 @@ function renderDialogue() {
     const own = rolePicker.value === turn.speaker;
     const card = document.createElement('article'); card.className = 'dialogue-turn' + (names.indexOf(turn.speaker) % 2 ? ' dialogue-alternate' : '');
     const label = document.createElement('strong'); label.textContent = (index + 1) + ' · ' + turn.speaker + (own ? ' · 轮到你' : '');
-    const row = sentenceRow(turn.text, '', index);
+    const row = sentenceRow(turn.text, lesson.items[index]?.[1] || '', index, lesson.items[index]?.[3], container.dataset.mode);
     row.hidden = own;
     const reveal = document.createElement('button'); reveal.type = 'button'; reveal.className = 'recall-reveal'; reveal.textContent = '揭晓台词，开始跟读'; reveal.hidden = !own;
     reveal.addEventListener('click', () => { row.hidden = false; reveal.hidden = true; });
@@ -867,7 +943,10 @@ $('#dialogue-course').addEventListener('change', () => { $('#dialogue-role').val
 $('#dialogue-role').addEventListener('change', renderDialogue);
 $('#import-type').addEventListener('change', () => {
   updateImportSize();
-  const hints = { markdown: '读取 Markdown 标题、双语表格和语法标注。', sentences: '每行一句，直接粘贴德语即可。', duo: '每行是一轮发言，无角色名时按 A / B 交替。也支持 Max: Hallo!。请在预览里核对角色。', multi: '每行是一轮发言，请用角色名标记，例如 Max: Hallo!。同一行可包含多个句子。' };
+  const type = $('#import-type').value;
+  document.querySelector('.annotation-format').hidden = type !== 'markdown';
+  $('#markdown-input').placeholder = {sentences:'Heute ist Montag. Wir fahren mit dem Bus zur Schule.',duo:'Hallo! Wie geht’s dir?\nDanke, gut!',multi:'Max: Hallo!\nAnna: Guten Morgen!\nJan: Hallo zusammen!',markdown:'# Kapitel 1\n- Guten Morgen! — 早上好！'}[type];
+  const hints = { markdown: '读取 Markdown 标题、双语表格和语法标注。', sentences: '粘贴德语段落，自动分句。', duo: '每行是一轮发言，无角色名时按 A / B 交替。也支持 Max: Hallo!。请在预览里核对角色。', multi: '每行是一轮发言，请用角色名标记，例如 Max: Hallo!。同一行可包含多个句子。' };
   $('#import-type-hint').textContent = hints[$('#import-type').value];
 });
 $('#import-title').addEventListener('input', updateImportSize);
@@ -878,9 +957,9 @@ function renderImportPreview(groups) {
   const list = document.createElement('ul');
   groups.forEach(group => {
     const item = document.createElement('li');
-    const vocabulary = group.items.filter(([, , kind]) => kind === 'vocabulary').length;
-    const annotated = group.items.filter(([, , , annotation]) => annotation?.parts?.length || annotation?.rule).length;
-    item.textContent = group.title + '：' + group.items.length + ' 条（' + vocabulary + ' 个词汇/短语，' + annotated + ' 条带标注）';
+    const sample = group.items[0][0];
+    item.textContent = group.title + ' · ' + group.items.length + (group.turns ? ' 轮' : ' 条');
+    item.append(studyBlocks(germanChunks(sample),'phrase'));
     list.append(item);
   });
   preview.append(heading, list);
@@ -899,6 +978,10 @@ $('#markdown-file').addEventListener('change', async event => {
   if (!file) return;
   if (file.size > 1024 * 1024) { $('#import-status').textContent = '文件大于 1 MB。请先拆分材料，避免一次导入过多内容。'; return; }
   try {
+    if (/\.(md|markdown)$/i.test(file.name)) {
+      $('#import-type').value = 'markdown';
+      $('#import-type').dispatchEvent(new Event('change'));
+    }
     $('#markdown-input').value = await file.text();
     $('#import-status').textContent = '已读取 ' + file.name + '，内容仍保留在本机。';
     updateImportSize();
@@ -939,6 +1022,7 @@ $('#add-imported-course').addEventListener('click', () => {
     if (!boardId) continue;
     const board = course.find(item => item.id === boardId);
     if (!board) continue;
+    if (!group.items.some(item => item[3]?.parts?.length)) continue;
     recognizedBoard = true;
     const sentenceAnnotations = { ...(annotationOverrides[boardId] || {}) };
     let matched = 0;
@@ -963,7 +1047,7 @@ $('#add-imported-course').addEventListener('click', () => {
     course.forEach(lesson => {
       const byText = annotationOverrides[lesson.id];
       if (!byText) return;
-      lesson.items = lesson.items.map(item => byText[item[0]] ? [...item.slice(0, 3), byText[item[0]]] : item);
+      lesson.items = lesson.items.map(item => byText[item[0]] ? [item[0],item[1],item[2],byText[item[0]]] : item);
     });
     activeLesson = course.find(item => item.title === matchedBoards[0])?.id || activeLesson;
     renderLessons(); renderSentences(); renderSaved(); renderMap(); renderRecall();
@@ -987,6 +1071,7 @@ $('#add-imported-course').addEventListener('click', () => {
   $('#import-status').textContent = '已加入课程。你可以从“学习材料”开始点读，也可以打开句子结构和回忆练习。';
   $('#add-imported-course').hidden = true;
   activateView(fresh[0].turns ? 'dialogue' : 'library');
+  if (fresh[0].turns) { $('#dialogue-course').value = fresh[0].id; renderDialogue(); }
 });
 function changeActiveLesson(id) {
   if (!course.some(item => item.id === id)) return;
@@ -1156,19 +1241,13 @@ fetch('./lessons.json').then(response => {
   const imported = getStore('imports', []);
   const storedAnnotations = getStore('annotations', {});
   const savedAnnotations = storedAnnotations && typeof storedAnnotations === 'object' && !Array.isArray(storedAnnotations) ? storedAnnotations : {};
-  const annotationOverrides = loadPackagedAnnotations().then(packaged => {
-    const combined = { ...packaged };
-    Object.entries(savedAnnotations).forEach(([lessonId, entries]) => {
-      combined[lessonId] = { ...(combined[lessonId] || {}), ...(entries || {}) };
-    });
-    return combined;
-  });
-  return annotationOverrides.then(overrides => ({ data, imported, overrides }));
+  return {data, imported, overrides:savedAnnotations};
 }).then(({ data, imported, overrides }) => {
   course = data.lessons.map(lesson => {
+    if (lesson.speakers) lesson.turns = lesson.items.map(([text],i) => ({text,speaker:lesson.speakers[i]}));
     const byText = overrides[lesson.id] || {};
     if (!Object.keys(byText).length) return lesson;
-    return { ...lesson, items: lesson.items.map(item => byText[item[0]] ? [...item.slice(0, 3), byText[item[0]]] : item) };
+    return { ...lesson, items: lesson.items.map(item => byText[item[0]] ? [item[0],item[1],item[2],byText[item[0]]] : item) };
   }).concat(Array.isArray(imported) ? imported.filter(item => item && typeof item.id === 'string' && typeof item.title === 'string' && Array.isArray(item.items)) : []);
   quiz = data.quiz;
   activeLesson = course[0].id;
